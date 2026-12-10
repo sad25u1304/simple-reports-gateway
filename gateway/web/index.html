@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Простые отчёты · Метаграф</title><link rel="stylesheet" href="/portal.css">
+<script defer src="/portal.js"></script></head>
+<body><header><div class="wrap bar"><span class="brand"><b aria-hidden="true">М</b>Метаграф</span><span class="module">Простые отчёты</span></div></header>
+<main class="wrap">
+<p class="crumb">Простые отчёты / Сохранённый отчёт</p>
+<h1 id="heading">Загрузка отчёта…</h1>
+<p id="meta" class="muted" aria-live="polite"></p>
+<div class="layout"><section class="sheet"><h2>Предпросмотр</h2>
+<p class="muted">Численность студентов по направлениям подготовки</p>
+<table><thead><tr><th>Направление</th><th class="num">Студенты</th></tr></thead>
+<tbody id="rows"></tbody><tfoot><tr><th>Итого</th><td id="total" class="num">—</td></tr></tfoot></table>
+</section>
+<section class="sheet"><h2>Определение отчёта</h2>
+<form id="editor"><label for="title">Заголовок</label><input id="title" maxlength="120" required>
+<label for="author">Автор</label><input id="author" maxlength="80" required>
+<button id="save" disabled>Сохранить изменения</button><span id="edit-status" role="status"></span></form></section></div>
+<section class="delivery"><h2>Обработка события</h2>
+<p id="status" role="status">Измените заголовок или автора, чтобы проверить доставку в BI.</p>
+<dl id="receipt" hidden><dt>eventId</dt><dd id="eid"></dd><dt>Результат BI</dt><dd id="result">Ожидание</dd><dt>Время обработки (UTC)</dt><dd id="time">—</dd></dl>
+<button type="button" class="secondary" id="retry" hidden>Проверить доставку</button>
+</section>
+</main></body></html>

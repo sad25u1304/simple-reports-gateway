@@ -1,0 +1,25 @@
+name: Проверка стенда
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Проверить хранилище, HTTP-заглушки и портал
+        run: |
+          python3 -m unittest discover -s tests -v
+          node --test tests/portal.test.cjs
+      - name: Собрать и запустить стенд
+        run: docker compose up --build -d --wait --wait-timeout 240
+      - name: Проверить HTTPS, маршруты и доставку событий при отказах
+        run: python3 tests/check.py --outage
+      - name: Показать журналы при ошибке
+        if: failure()
+        run: docker compose logs --no-color --tail=100
+      - name: Остановить тестовый стенд
+        if: always()
+        run: docker compose down --volumes

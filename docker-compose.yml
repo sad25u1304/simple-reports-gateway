@@ -1,0 +1,106 @@
+name: simple-reports
+
+x-stub: &stub
+  build: ./stub
+  networks: [api]
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2).read()"]
+    interval: 10s
+    timeout: 4s
+    retries: 5
+
+x-bus-env: &bus-env
+  Broker__Host: rabbitmq
+  Broker__User: reports_demo
+  Broker__Password: ${BROKER_PASSWORD:-local-demo-password}
+  ASPNETCORE_HTTP_PORTS: 8080
+
+x-app: &app
+  restart: unless-stopped
+  networks: [api, events]
+  environment: *bus-env
+  healthcheck:
+    test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+    interval: 5s
+    timeout: 4s
+    retries: 15
+    start_period: 15s
+
+services:
+  gateway:
+    build: ./gateway
+    ports: ["127.0.0.1:8443:8443"]
+    networks: [api]
+    restart: unless-stopped
+    volumes:
+      - tls:/etc/nginx/tls
+      - ./gateway/conf:/etc/nginx/demo:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--no-check-certificate", "-O", "/dev/null", "https://127.0.0.1:8443/health"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:4.2-alpine
+    hostname: rabbitmq
+    networks: [events]
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: reports_demo
+      RABBITMQ_DEFAULT_PASS: ${BROKER_PASSWORD:-local-demo-password}
+    volumes:
+      - rabbit:/var/lib/rabbitmq
+      - ./broker/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 8s
+      retries: 20
+      start_period: 20s
+
+  bi:
+    <<: *app
+    build:
+      context: .
+      args: { PROJECT: Projection }
+    volumes: [bi-data:/data]
+    depends_on:
+      rabbitmq: { condition: service_healthy }
+
+  reports:
+    <<: *app
+    build:
+      context: .
+      args: { PROJECT: Reports }
+    volumes: [reports-data:/data]
+    depends_on:
+      bi: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  forms:
+    <<: *stub
+    environment: { MODULE: Forms Backend }
+  query:
+    <<: *stub
+    environment: { MODULE: MetaQuery Backend }
+  workflows:
+    <<: *stub
+    environment: { MODULE: Workflow Backend }
+  classic-agents:
+    <<: *stub
+    environment: { MODULE: Classic Agents Backend }
+  llm-agents:
+    <<: *stub
+    environment: { MODULE: LLM Agents Backend }
+
+networks:
+  api: {}
+  events: { internal: true }
+
+volumes:
+  rabbit: {}
+  reports-data: {}
+  bi-data: {}
+  tls: {}
